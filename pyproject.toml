@@ -1,0 +1,11 @@
+[project]
+name = "gstreamer-yolo"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "opencv-python>=5.0.0.93",
+    "pygobject>=3.56.3",
+    "ultralytics>=8.4.121",
+]
