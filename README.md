@@ -52,9 +52,18 @@ sudo apt install -y \
   libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
   gstreamer1.0-tools gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
   gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly gstreamer1.0-libav \
-  gobject-introspection libgirepository1.0-dev gir1.2-gstreamer-1.0 \
+  gobject-introspection libgirepository-2.0-dev gir1.2-gstreamer-1.0 \
+  libcairo2-dev \
   ffmpeg
 ```
+
+> **Penting (Ubuntu ≥ 24.04 / Debian ≥ 13)**: paketnya **`libgirepository-2.0-dev`**
+> (bukan `libgirepository1.0-dev`). `pygobject` ≥ 3.52 memakai API
+> `girepository-2.0` (GLib ≥ 2.80); tanpa paket ini meson gagal dengan
+> `ERROR: Dependency 'girepository-2.0' is required but not found`.
+>
+> `libcairo2-dev` wajib: `pycairo` (dependensi `pygobject`) tidak punya wheel
+> Linux — selalu dibangun dari source, dan butuh `cairo.pc` + header dari paket ini.
 
 > **Catatan Ubuntu 24.04**: default Python-nya 3.12 (< 3.13). Gunakan `uv`
 > (yang otomatis memakai Python 3.13) atau pasang Python 3.13 via
@@ -67,9 +76,14 @@ GStreamer + `nvv4l2decoder` sudah tersedia di JetPack. Cukup tambahkan binding G
 ```bash
 sudo apt install -y \
   python3-venv python3-dev build-essential pkg-config \
-  gobject-introspection libgirepository1.0-dev gir1.2-gstreamer-1.0 \
+  gobject-introspection libgirepository-2.0-dev gir1.2-gstreamer-1.0 \
+  libcairo2-dev \
   ffmpeg
 ```
+
+> Di JetPack berbasis Ubuntu ≥ 24.04, paket GI-nya `libgirepository-2.0-dev`.
+> Untuk JetPack lama (Ubuntu 20.04/22.04) yang GLib-nya < 2.80, lihat catatan
+> "Ubuntu versi lama" di bawah.
 
 Program akan otomatis memakai `nvv4l2decoder` + `nvvidconv` + `device=cuda:0`
 begitu dijalankan di Jetson.
@@ -239,8 +253,28 @@ gst-inspect-1.0 avdec_h264 # software fallback
 ## Troubleshooting
 
 **1. `ModuleNotFoundError: No module named 'gi'`**
-PyGObject belum terpasang: `uv sync`, atau pastikan `libgirepository1.0-dev` /
-`gobject-introspection` terpasang lalu `uv sync` ulang.
+PyGObject belum terpasang: `uv sync`, atau pastikan
+`libgirepository-2.0-dev` / `gobject-introspection` terpasang lalu `uv sync` ulang.
+
+**1b. `uv sync` gagal: `ERROR: Dependency 'girepository-2.0' is required but not found`**
+Paket dev GI yang salah/terlalu lama. Pasang `libgirepository-2.0-dev`
+(Ubuntu ≥ 24.04 / Debian ≥ 13), bukan `libgirepository1.0-dev`:
+
+```bash
+sudo apt install -y libgirepository-2.0-dev libcairo2-dev
+uv sync
+```
+
+Cek dulu apakah pkg-config menemukannya:
+```bash
+pkg-config --exists girepository-2.0 && echo OK || echo "girepository-2.0 MISSING"
+```
+
+> **Ubuntu versi lama (20.04/22.04, GLib < 2.80)**: paket
+> `libgirepository-2.0-dev` tidak tersedia. Opsi:
+> - Pin `pygobject<3.52` agar tetap memakai API `girepository-1.0`:
+>   `uv add "pygobject<3.52"` (lalu `uv sync`),
+> - atau upgrade OS/distro ke versi dengan GLib ≥ 2.80.
 
 **2. `AssertionError` / typelib tidak ditemukan (macOS)**
 Jalankan lewat `uv run python main.py ...` — bootstrap di `main.py` otomatis
